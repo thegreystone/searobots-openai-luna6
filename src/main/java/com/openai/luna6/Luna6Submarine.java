@@ -171,7 +171,8 @@ public final class Luna6Submarine implements SubmarineController {
 
 		desiredHeading = terrainAdjustedHeading(position, desiredHeading, desiredDepth);
 		desiredDepth = terrainAdjustedDepth(position, desiredHeading, desiredDepth);
-		steer(pose, desiredHeading, desiredDepth, throttle, output);
+		boolean quietTransit = mode.equals("SEARCH") || mode.equals("ORBIT");
+		steer(pose, desiredHeading, desiredDepth, throttle, quietTransit, output);
 		String status = target == null ? mode : mode + String.format(Locale.ROOT, " %.1fkm", Math.hypot(target.x() - position.x(), target.y() - position.y()) / 1000.0);
 		output.setStatus(status);
 	}
@@ -336,12 +337,13 @@ public final class Luna6Submarine implements SubmarineController {
 		return Math.clamp(Math.max(desiredDepth, floor + FLOOR_CLEARANCE), -420.0, SURFACE_LIMIT);
 	}
 
-	private static void steer(Pose pose, double heading, double depth, double throttle, SubmarineOutput output) {
+	private static void steer(Pose pose, double heading, double depth, double throttle, boolean quietTransit, SubmarineOutput output) {
 		double error = shortestDelta(pose.heading(), heading);
 		output.setRudder(Math.clamp(error / Math.toRadians(32.0), -1.0, 1.0));
 		double pitchGoal = Math.clamp(Math.atan2(depth - pose.position().z(), 700.0), -Math.toRadians(12.0), Math.toRadians(12.0));
 		output.setSternPlanes(Math.clamp((pitchGoal - pose.pitch()) / Math.toRadians(13.0), -1.0, 1.0));
 		output.setThrottle(Math.clamp(throttle, -1.0, 1.0));
+		output.setEngineClutch(!quietTransit);
 		output.setBallast(0.5);
 	}
 
