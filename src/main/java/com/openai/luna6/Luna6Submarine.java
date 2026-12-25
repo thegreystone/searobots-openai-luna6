@@ -34,7 +34,7 @@ public final class Luna6Submarine implements SubmarineController {
 	private static final double FUSE_RADIUS = 24.0;
 	private static final long PING_PERIOD = 250;
 	private static final long SHOT_INTERVAL = 120;
-	private static final int[] TERRAIN_SAMPLES = {250, 650, 1_100};
+	private static final int[] TERRAIN_SAMPLES = {400, 1_000, 1_800};
 	private static final int[] DEPTH_SAMPLES = {300, 700};
 	private static final double[] SALVO_LANES = {-30.0, 30.0, -20.0, 20.0, -10.0, 10.0, 0.0, 0.0};
 
@@ -124,7 +124,6 @@ public final class Luna6Submarine implements SubmarineController {
 			output.activeSonarPing();
 			lastPingTick = tick;
 		}
-
 		double desiredHeading;
 		double desiredDepth = CRUISE_DEPTH;
 		double throttle = 0.48;
@@ -166,7 +165,7 @@ public final class Luna6Submarine implements SubmarineController {
 				patrolIndex = (patrolIndex + 1) % patrolX.length;
 			}
 		}
-		if (!battleArea.contains(position.x(), position.y()) || battleArea.distanceToBoundary(position.x(), position.y()) < 1_100.0) {
+		if (!battleArea.contains(position.x(), position.y()) || battleArea.distanceToBoundary(position.x(), position.y()) < 2_200.0) {
 			desiredHeading = Math.atan2(patrolCenterX - position.x(), patrolCenterY - position.y());
 		}
 
@@ -214,9 +213,7 @@ public final class Luna6Submarine implements SubmarineController {
 	}
 
 	private boolean dangerousTorpedo(SonarContact torpedo, Vec3 ownVelocity) {
-		if (torpedo == null || !(torpedo.range() > 0.0) || torpedo.range() > TORPEDO_ALERT_RANGE) {
-			return false;
-		}
+		if (torpedo == null || !(torpedo.range() > 0.0) || torpedo.range() > TORPEDO_ALERT_RANGE) return false;
 		if (torpedo.range() < 3_800.0) return true;
 		double rx = Math.sin(torpedo.bearing()) * torpedo.range();
 		double ry = Math.cos(torpedo.bearing()) * torpedo.range();
@@ -319,6 +316,11 @@ public final class Luna6Submarine implements SubmarineController {
 			}
 			if (!battleArea.contains(x, y)) {
 				cost += 1_500.0 + 0.2 * Math.abs(clearance);
+			}
+			double boundaryDistance = battleArea.distanceToBoundary(x, y);
+			if (Double.isFinite(boundaryDistance) && boundaryDistance < 1_200.0) {
+				double deficit = 1_200.0 - boundaryDistance;
+				cost += 500.0 + deficit * deficit * 0.02;
 			}
 		}
 		return cost;
