@@ -17,3 +17,7 @@ Thumbs.db
 replays/
 *.srl
 *.log
+
+# Keep local hillclimb artifacts out of commits; retain the strategy journal.
+.hillclimb/*
+!.hillclimb/JOURNAL.md
