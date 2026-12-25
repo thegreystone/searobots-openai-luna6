@@ -32,6 +32,8 @@ public final class Luna6Torpedo implements TorpedoController {
 	private double laneOffset;
 	private boolean hasTarget;
 	private long lastMeasurementTick;
+	private long firstTick;
+	private boolean tickInitialized;
 
 	@Override
 	public void onLaunch(TorpedoLaunchContext context) {
@@ -39,6 +41,7 @@ public final class Luna6Torpedo implements TorpedoController {
 		Vec3 launch = context.launchPosition();
 		parentX = launch.x();
 		parentY = launch.y();
+		tickInitialized = false;
 		String data = context.missionData();
 		if (data == null || data.isBlank()) return;
 		String[] parts = data.split(",");
@@ -73,7 +76,12 @@ public final class Luna6Torpedo implements TorpedoController {
 		Vec3 position = pose.position();
 		output.setThrottle(1.0);
 
-		double elapsed = input.tick() * input.deltaTimeSeconds();
+		if (!tickInitialized) {
+			firstTick = input.tick();
+			lastMeasurementTick = input.tick();
+			tickInitialized = true;
+		}
+		double elapsed = (input.tick() - firstTick) * input.deltaTimeSeconds();
 		double expectedAge = Math.max(0.0, (input.tick() - lastMeasurementTick) * input.deltaTimeSeconds());
 		double expectedX = hasTarget ? targetX + Math.sin(targetHeading) * targetSpeed * expectedAge : Double.NaN;
 		double expectedY = hasTarget ? targetY + Math.cos(targetHeading) * targetSpeed * expectedAge : Double.NaN;
