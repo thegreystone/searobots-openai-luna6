@@ -18,6 +18,7 @@ public final class Luna6Torpedo implements TorpedoController {
 	private static final double MIN_DEPTH = -16.0;
 	private static final double PING_RANGE = 3_400.0;
 	private static final double OWN_SHIP_FILTER_RADIUS = 520.0;
+	private static final double MANUAL_DETONATE_RANGE = 32.0;
 
 	private TerrainMap terrain;
 	private double targetX;
@@ -139,7 +140,7 @@ public final class Luna6Torpedo implements TorpedoController {
 		output.setRudder(Math.clamp(headingError / Math.toRadians(25.0), -1.0, 1.0));
 		output.setSternPlanes(Math.clamp(pitchError / Math.toRadians(12.0), -1.0, 1.0));
 		output.publishTarget(tx, ty, safeDepth);
-		if (Math.hypot(currentTargetX - position.x(), currentTargetY - position.y()) < 46.0
+		if (Math.hypot(currentTargetX - position.x(), currentTargetY - position.y()) < MANUAL_DETONATE_RANGE
 				&& Math.abs(targetZ - position.z()) < 50.0) output.detonate();
 	}
 
