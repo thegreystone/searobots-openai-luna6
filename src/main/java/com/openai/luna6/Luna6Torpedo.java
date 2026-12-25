@@ -123,7 +123,7 @@ public final class Luna6Torpedo implements TorpedoController {
 		double currentTargetX = predictedTargetX(sinceMeasurement);
 		double currentTargetY = predictedTargetY(sinceMeasurement);
 		double leadTime = Math.clamp(Math.hypot(currentTargetX - position.x(), currentTargetY - position.y())
-				/ TORPEDO_SPEED_ESTIMATE, 0.0, 30.0);
+				/ TORPEDO_SPEED_ESTIMATE, 0.0, 45.0);
 		double tx = predictedTargetX(sinceMeasurement + leadTime);
 		double ty = predictedTargetY(sinceMeasurement + leadTime);
 		double aimRange = Math.max(1.0, Math.hypot(tx - position.x(), ty - position.y()));
