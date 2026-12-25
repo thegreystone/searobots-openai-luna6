@@ -25,6 +25,7 @@ public final class Luna6Torpedo implements TorpedoController {
 	private double targetZ = -190.0;
 	private double targetHeading;
 	private double targetSpeed;
+	private double targetTurnRate;
 	private double parentX;
 	private double parentY;
 	private double parentVelocityX;
@@ -41,6 +42,7 @@ public final class Luna6Torpedo implements TorpedoController {
 		Vec3 launch = context.launchPosition();
 		parentX = launch.x();
 		parentY = launch.y();
+		targetTurnRate = 0.0;
 		tickInitialized = false;
 		String data = context.missionData();
 		if (data == null || data.isBlank()) return;
@@ -90,7 +92,19 @@ public final class Luna6Torpedo implements TorpedoController {
 			targetX = position.x() + Math.sin(measured.bearing()) * measured.range();
 			targetY = position.y() + Math.cos(measured.bearing()) * measured.range();
 			if (Double.isFinite(measured.estimatedDepth())) targetZ = measured.estimatedDepth();
-			if (Double.isFinite(measured.estimatedHeading())) targetHeading = measured.estimatedHeading();
+			if (Double.isFinite(measured.estimatedHeading())) {
+				double measuredHeading = measured.estimatedHeading();
+				if (hasTarget) {
+					double elapsedSinceFix = Math.max(input.deltaTimeSeconds(),
+						(input.tick() - lastMeasurementTick) * input.deltaTimeSeconds());
+					if (elapsedSinceFix >= 1.0) {
+						double observedTurnRate = shortestDelta(targetHeading, measuredHeading) / elapsedSinceFix;
+						targetTurnRate = Math.clamp(targetTurnRate * 0.7 + observedTurnRate * 0.3,
+							-Math.toRadians(0.75), Math.toRadians(0.75));
+					}
+				}
+				targetHeading = measuredHeading;
+			}
 			if (Double.isFinite(measured.estimatedSpeed())) targetSpeed = Math.clamp(measured.estimatedSpeed(), 0.0, 18.0);
 			hasTarget = true;
 			lastMeasurementTick = input.tick();
@@ -105,11 +119,12 @@ public final class Luna6Torpedo implements TorpedoController {
 		}
 
 		double sinceMeasurement = Math.max(0.0, (input.tick() - lastMeasurementTick) * input.deltaTimeSeconds());
-		double tx = targetX + Math.sin(targetHeading) * targetSpeed * sinceMeasurement;
-		double ty = targetY + Math.cos(targetHeading) * targetSpeed * sinceMeasurement;
-		double leadTime = Math.clamp(Math.hypot(tx - position.x(), ty - position.y()) / TORPEDO_SPEED_ESTIMATE, 0.0, 30.0);
-		tx += Math.sin(targetHeading) * targetSpeed * leadTime;
-		ty += Math.cos(targetHeading) * targetSpeed * leadTime;
+		double currentTargetX = predictedTargetX(sinceMeasurement);
+		double currentTargetY = predictedTargetY(sinceMeasurement);
+		double leadTime = Math.clamp(Math.hypot(currentTargetX - position.x(), currentTargetY - position.y())
+				/ TORPEDO_SPEED_ESTIMATE, 0.0, 30.0);
+		double tx = predictedTargetX(sinceMeasurement + leadTime);
+		double ty = predictedTargetY(sinceMeasurement + leadTime);
 		double aimRange = Math.max(1.0, Math.hypot(tx - position.x(), ty - position.y()));
 		double laneX = -(ty - position.y()) / aimRange * laneOffset;
 		double laneY = (tx - position.x()) / aimRange * laneOffset;
@@ -124,8 +139,20 @@ public final class Luna6Torpedo implements TorpedoController {
 		output.setRudder(Math.clamp(headingError / Math.toRadians(25.0), -1.0, 1.0));
 		output.setSternPlanes(Math.clamp(pitchError / Math.toRadians(12.0), -1.0, 1.0));
 		output.publishTarget(tx, ty, safeDepth);
-		if (Math.hypot(targetX - position.x(), targetY - position.y()) < 46.0
+		if (Math.hypot(currentTargetX - position.x(), currentTargetY - position.y()) < 46.0
 				&& Math.abs(targetZ - position.z()) < 50.0) output.detonate();
+	}
+
+	private double predictedTargetX(double seconds) {
+		if (Math.abs(targetTurnRate) < 1.0e-4) return targetX + Math.sin(targetHeading) * targetSpeed * seconds;
+		double futureHeading = targetHeading + targetTurnRate * seconds;
+		return targetX + targetSpeed / targetTurnRate * (Math.cos(targetHeading) - Math.cos(futureHeading));
+	}
+
+	private double predictedTargetY(double seconds) {
+		if (Math.abs(targetTurnRate) < 1.0e-4) return targetY + Math.cos(targetHeading) * targetSpeed * seconds;
+		double futureHeading = targetHeading + targetTurnRate * seconds;
+		return targetY + targetSpeed / targetTurnRate * (Math.sin(futureHeading) - Math.sin(targetHeading));
 	}
 
 	private SonarContact bestMeasuredTarget(List<SonarContact> contacts, Vec3 position, long tick,
