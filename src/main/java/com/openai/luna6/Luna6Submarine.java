@@ -27,7 +27,7 @@ public final class Luna6Submarine implements SubmarineController {
 	private static final double SURFACE_LIMIT = -24.0;
 	private static final double FLOOR_CLEARANCE = 100.0;
 	private static final double CONTACT_MAX_AGE = 24.0;
-	private static final double MIN_NAV_SOLUTION_QUALITY = 0.10;
+	private static final double MIN_NAV_SOLUTION_QUALITY = 0.15;
 	private static final double TORPEDO_ALERT_RANGE = 5_500.0;
 	private static final double ATTACK_RANGE = 4_000.0;
 	private static final double MIN_COMFORT_RANGE = 1_650.0;
