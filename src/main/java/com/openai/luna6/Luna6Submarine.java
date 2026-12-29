@@ -189,7 +189,7 @@ public final class Luna6Submarine implements SubmarineController {
 				&& shotsSincePing < MAX_SHOTS_PER_PING
 				&& target.secondsSinceContact() < 6.0
 				&& target.secondsSinceFix() < 8.0
-				&& target.solutionQuality() >= 0.24;
+				&& target.solutionQuality() >= 0.30;
 	}
 
 	private void launch(SubmarineOutput output, Vec3 own, Vec3 ownVelocity, SonarTrack.Estimate target, long tick) {
