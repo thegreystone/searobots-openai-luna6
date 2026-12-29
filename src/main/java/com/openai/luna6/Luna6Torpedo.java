@@ -137,7 +137,7 @@ public final class Luna6Torpedo implements TorpedoController {
 				-Math.toRadians(22.0), Math.toRadians(22.0));
 		double headingError = shortestDelta(pose.heading(), desiredHeading);
 		double pitchError = desiredPitch - pose.pitch();
-		output.setRudder(Math.clamp(headingError / Math.toRadians(25.0), -1.0, 1.0));
+		output.setRudder(Math.clamp(headingError / Math.toRadians(18.0), -1.0, 1.0));
 		output.setSternPlanes(Math.clamp(pitchError / Math.toRadians(12.0), -1.0, 1.0));
 		output.publishTarget(tx, ty, safeDepth);
 		if (Math.hypot(currentTargetX - position.x(), currentTargetY - position.y()) < MANUAL_DETONATE_RANGE
