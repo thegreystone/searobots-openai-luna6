@@ -35,6 +35,7 @@ public final class Luna6Submarine implements SubmarineController {
 	private static final double FUSE_RADIUS = 24.0;
 	private static final long PING_PERIOD = 250;
 	private static final long SHOT_INTERVAL = 120;
+	private static final int MAX_SHOTS_PER_PING = 2;
 	private static final int[] TERRAIN_SAMPLES = {400, 1_000, 1_800};
 	private static final int[] DEPTH_SAMPLES = {300, 700};
 	private static final double[] SALVO_LANES = {-30.0, 30.0, -20.0, 20.0, -10.0, 10.0, 0.0, 0.0};
@@ -49,6 +50,7 @@ public final class Luna6Submarine implements SubmarineController {
 	private double patrolCenterY;
 	private long lastPingTick = -PING_PERIOD;
 	private long lastShotTick = -SHOT_INTERVAL;
+	private int shotsSincePing = MAX_SHOTS_PER_PING;
 	private int patrolIndex;
 	private int launchSequence;
 	private double[] patrolX = new double[0];
@@ -79,6 +81,7 @@ public final class Luna6Submarine implements SubmarineController {
 		lastTargetSpeed = 0.0;
 		lastPingTick = -PING_PERIOD;
 		lastShotTick = -SHOT_INTERVAL;
+		shotsSincePing = MAX_SHOTS_PER_PING;
 		patrolIndex = 0;
 		launchSequence = 0;
 		buildPatrol(context.config().battleArea(), context.terrain());
@@ -125,6 +128,7 @@ public final class Luna6Submarine implements SubmarineController {
 				&& (target == null || target.secondsSinceFix() > 3.0)) {
 			output.activeSonarPing();
 			lastPingTick = tick;
+			shotsSincePing = 0;
 		}
 		double desiredHeading;
 		double desiredDepth = CRUISE_DEPTH;
@@ -182,6 +186,7 @@ public final class Luna6Submarine implements SubmarineController {
 	private boolean canFire(SubmarineState state, SonarTrack.Estimate target, long tick) {
 		return state.torpedoesRemaining() > 0
 				&& tick - lastShotTick >= SHOT_INTERVAL
+				&& shotsSincePing < MAX_SHOTS_PER_PING
 				&& target.secondsSinceContact() < 6.0
 				&& target.secondsSinceFix() < 8.0
 				&& target.solutionQuality() >= 0.24;
@@ -208,6 +213,7 @@ public final class Luna6Submarine implements SubmarineController {
 		output.launchTorpedo(new TorpedoLaunchCommand(bearing, pitch, FUSE_RADIUS, mission));
 		output.publishFiringSolution(new FiringSolution(target.x(), target.y(), lastTargetHeading, speed, target.solutionQuality()));
 		lastShotTick = tick;
+		shotsSincePing++;
 	}
 
 	private void publishEstimate(SubmarineOutput output, SonarTrack.Estimate target) {
