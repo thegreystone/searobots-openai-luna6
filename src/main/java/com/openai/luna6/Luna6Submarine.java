@@ -223,7 +223,7 @@ public final class Luna6Submarine implements SubmarineController {
 
 	private boolean dangerousTorpedo(SonarContact torpedo, Vec3 ownVelocity) {
 		if (torpedo == null || !(torpedo.range() > 0.0) || torpedo.range() > TORPEDO_ALERT_RANGE) return false;
-		if (torpedo.range() < 3_800.0) return true;
+		if (torpedo.range() < 3_000.0) return true;
 		double rx = Math.sin(torpedo.bearing()) * torpedo.range();
 		double ry = Math.cos(torpedo.bearing()) * torpedo.range();
 		double speed = Math.clamp(finiteOr(torpedo.estimatedSpeed(), 0.0), 0.0, 45.0);
